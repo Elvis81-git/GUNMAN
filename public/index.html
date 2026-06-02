@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>暗夜手電筒大亂鬥 | Flashlight Arena</title>
+  <!-- SEO & Performance Optimization -->
+  <meta name="description" content="這是一款多人即時競技的網頁手電筒生存射擊遊戲。在隨機生成的迷宮地圖中，依靠微弱的手電筒光芒擊潰對手獲得勝利！支援手機虛擬搖桿。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background Ambient Lights -->
+  <div class="ambient-glow cyan"></div>
+  <div class="ambient-glow magenta"></div>
+
+  <!-- Game Lobby Screen -->
+  <div id="lobby-screen" class="glass-panel">
+    <h1 class="game-title">FLASHLIGHT<br><span class="glow-text">ARENA</span></h1>
+    <p class="tagline">手 電 筒 生 存 競技 場</p>
+    
+    <div class="lobby-form">
+      <div class="input-group">
+        <label for="nickname">玩家暱稱</label>
+        <input type="text" id="nickname" placeholder="輸入你的暱稱..." maxlength="12" autocomplete="off">
+      </div>
+
+      <div class="action-buttons">
+        <button id="btn-quick-join" class="btn primary-btn">快速匹配 / 建立新局</button>
+        
+        <div class="divider">
+          <span>或輸入房間代碼加入</span>
+        </div>
+        
+        <div class="room-join-group">
+          <input type="text" id="room-code" placeholder="房間代碼 (如: A1B2)" maxlength="6" style="text-transform: uppercase;">
+          <button id="btn-join-room" class="btn secondary-btn">加入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Rooms List -->
+    <div class="rooms-list-container">
+      <h3>活動中的房間</h3>
+      <div id="rooms-list" class="rooms-list">
+        <div class="no-rooms">目前沒有進行中的房間，點擊上方按鈕建立！</div>
+      </div>
+    </div>
+
+    <!-- Game Rules / Controls Info -->
+    <div class="controls-guide">
+      <div class="guide-column">
+        <h4>電腦操作</h4>
+        <ul>
+          <li><strong>移動：</strong> WASD 或 方向鍵</li>
+          <li><strong>瞄準：</strong> 滑鼠移動</li>
+          <li><strong>射擊：</strong> 滑鼠左鍵</li>
+          <li><strong>換彈：</strong> R 鍵</li>
+        </ul>
+      </div>
+      <div class="guide-column">
+        <h4>手機操作</h4>
+        <ul>
+          <li><strong>移動：</strong> 左下角虛擬搖桿</li>
+          <li><strong>瞄準：</strong> 自動朝向移動方向 / 射擊鍵滑動</li>
+          <li><strong>射擊：</strong> 右下角 [開火] 鈕</li>
+          <li><strong>換彈：</strong> 右下角 [裝彈] 鈕</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Play Screen -->
+  <div id="game-screen" style="display: none;">
+    <!-- Main Render Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- UI Overlays (HUD) -->
+    <div class="hud-top">
+      <div id="room-info" class="hud-box">房間代碼: <span id="current-room-id">----</span></div>
+      <div id="leaderboard" class="hud-box">
+        <h3>排行榜</h3>
+        <ul id="leaderboard-list">
+          <!-- Populated dynamically -->
+        </ul>
+      </div>
+    </div>
+
+    <!-- Center Screen Notifications (Round ends, Resets) -->
+    <div id="announcement-overlay" class="center-overlay" style="display: none;">
+      <h2 id="winner-text">獲勝者</h2>
+      <p id="countdown-text">下一局將在 5 秒後開始...</p>
+    </div>
+
+    <!-- Kill Feed (Top Right) -->
+    <div id="kill-feed"></div>
+
+    <!-- HUD Player Info (Bottom Center / Left) -->
+    <div class="hud-bottom">
+      <div class="hud-status">
+        <div class="stat-container health-container">
+          <div class="stat-label">HEALTH</div>
+          <div class="progress-bar-bg">
+            <div id="health-bar" class="progress-bar-fill" style="width: 100%;"></div>
+          </div>
+          <div id="health-val" class="stat-val">100</div>
+        </div>
+
+        <div class="stat-container weapon-container">
+          <div class="weapon-details">
+            <div id="hud-weapon-name" class="stat-label">PISTOL</div>
+            <div class="ammo-wrapper">
+              <span id="hud-ammo-val" class="ammo-current">7</span>
+              <span class="ammo-separator">/</span>
+              <span id="hud-reserve-val" class="ammo-max">∞</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Virtual Joysticks & Buttons (Invisible on Desktop) -->
+    <div id="mobile-controls">
+      <!-- Left Joystick Zone -->
+      <div id="joystick-zone">
+        <div class="joystick-outer">
+          <div class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Action buttons Zone -->
+      <div id="action-zone">
+        <button id="btn-shoot-mobile" class="mobile-action-btn shoot-btn">
+          <span class="btn-icon">💥</span>
+          <span class="btn-label">開火</span>
+        </button>
+        <button id="btn-reload-mobile" class="mobile-action-btn reload-btn">
+          <span class="btn-icon">🔄</span>
+          <span class="btn-label">裝彈</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reload Progress Circular Bar (Drawn near player, but HUD backup is here if needed) -->
+    <div id="reload-indicator-screen" class="reload-popup" style="display: none;">
+      <span>RELOADING...</span>
+    </div>
+  </div>
+
+  <!-- Include Socket.io-client -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Main Game Code -->
+  <script src="game.js"></script>
+</body>
+</html>
